@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>企業客製化 AI 雲端 ERP 系統 - 第一階段財務帳款模組原型</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap');
+        body { font-family: 'Noto Sans TC', sans-serif; background-color: #f3f4f6; }
+        .tab-active { background-color: #1e40af; color: white; border-left: 4px solid #60a5fa; }
+        .modal { transition: opacity 0.25s ease; }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden text-gray-800">
+
+    <!-- 側邊導覽列 -->
+    <aside class="w-64 bg-slate-900 text-slate-200 flex flex-col shadow-xl z-20">
+        <div class="p-5 border-b border-slate-700 flex items-center space-x-3">
+            <div class="w-9 h-9 bg-blue-600 rounded-lg flex items-center justify-center font-bold text-white text-lg">AI</div>
+            <div>
+                <h1 class="font-bold text-base tracking-wide text-white">智雲財務 ERP</h1>
+                <span class="text-xs text-blue-400">第一階段：財務帳款核心</span>
+            </div>
+        </div>
+
+        <nav class="flex-1 py-4 space-y-1 overflow-y-auto">
+            <div class="px-4 py-1 text-xs font-semibold text-slate-400 uppercase tracking-wider">營運總覽</div>
+            <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn tab-active w-full flex items-center px-5 py-3 text-sm font-medium hover:bg-slate-800 transition">
+                <i class="fa-solid fa-chart-pie w-5 mr-3"></i> 營運戰情室 & 預備金
+            </button>
+
+            <div class="px-4 pt-4 pb-1 text-xs font-semibold text-slate-400 uppercase tracking-wider">財務與帳款 (第一階段)</div>
+            <button onclick="switchTab('ar')" id="nav-ar" class="nav-btn w-full flex items-center justify-between px-5 py-3 text-sm font-medium hover:bg-slate-800 transition">
+                <span><i class="fa-solid fa-hand-holding-dollar w-5 mr-3"></i> 應收帳款與帳齡警示</span>
+                <span class="bg-red-500 text-white text-xs px-2 py-0.5 rounded-full">3</span>
+            </button>
+            <button onclick="switchTab('ap')" id="nav-ap" class="nav-btn w-full flex items-center px-5 py-3 text-sm font-medium hover:bg-slate-800 transition">
+                <i class="fa-solid fa-file-invoice-dollar w-5 mr-3"></i> 應付帳款 (單頁明細展開)
+            </button>
+            <button onclick="switchTab('petty')" id="nav-petty" class="nav-btn w-full flex items-center px-5 py-3 text-sm font-medium hover:bg-slate-800 transition">
+                <i class="fa-solid fa-wallet w-5 mr-3"></i> 零用金收支管理
+            </button>
+
+            <div class="px-4 pt-4 pb-1 text-xs font-semibold text-slate-400 uppercase tracking-wider">稅務與主檔</div>
+            <button onclick="switchTab('tax401')" id="nav-tax401" class="nav-btn w-full flex items-center px-5 py-3 text-sm font-medium hover:bg-slate-800 transition">
+                <i class="fa-solid fa-receipt w-5 mr-3"></i> 營業稅 401 表 (防重複)
+            </button>
+            <button onclick="switchTab('customers')" id="nav-customers" class="nav-btn w-full flex items-center px-5 py-3 text-sm font-medium hover:bg-slate-800 transition">
+                <i class="fa-solid fa-building-user w-5 mr-3"></i> 客戶授信與鎖單控管
+            </button>
+
+            <div class="px-4 pt-4 pb-1 text-xs font-semibold text-slate-500 uppercase tracking-wider">第二階段 (年後開放)</div>
+            <div class="px-5 py-2.5 text-sm text-slate-500 flex items-center cursor-not-allowed">
+                <i class="fa-solid fa-boxes-stacked w-5 mr-3"></i> 進銷存與條碼效期 <span class="ml-auto text-[10px] border border-slate-600 px-1.5 rounded">Phase 2</span>
+            </div>
+            <div class="px-5 py-2.5 text-sm text-slate-500 flex items-center cursor-not-allowed">
+                <i class="fa-solid fa-flask w-5 mr-3"></i> 打樣配方 BOM 管理 <span class="ml-auto text-[10px] border border-slate-600 px-1.5 rounded">Phase 2</span>
+            </div>
+        </nav>
+
+        <div class="p-4 border-t border-slate-700 bg-slate-800/50">
+            <button onclick="toggleAI()" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white py-2 px-3 rounded-lg text-sm font-medium flex items-center justify-center shadow">
+                <i class="fa-solid fa-robot mr-2"></i> 呼叫 AI 財務助手
+            </button>
+        </div>
+    </aside>
+
+    <!-- 主內容區 -->
+    <main class="flex-1 flex flex-col overflow-hidden">
+        <!-- 頂部狀態列 -->
+        <header class="bg-white border-b border-gray-200 px-6 py-3 flex items-center justify-between shadow-sm">
+            <div class="flex items-center space-x-4">
+                <h2 id="page-title" class="text-xl font-bold text-gray-800">營運戰情室 & 收付款平衡分析</h2>
+                <span class="bg-blue-50 text-blue-700 text-xs font-medium px-2.5 py-1 rounded border border-blue-200">
+                    <i class="fa-regular fa-calendar mr-1"></i> 系統日期：2026/11/27 (結帳週期：26日 ~ 25日)
+                </span>
+            </div>
+            <div class="flex items-center space-x-3">
+                <span class="text-sm text-gray-500">登入身分：財務主管 (姐)</span>
+                <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold">財</div>
+            </div>
+        </header>
+
+        <!-- 內容捲動容器 -->
+        <div class="flex-1 overflow-y-auto p-6 space-y-6">
+
+            <!-- 1. 營運戰情室 Dashboard -->
+            <section id="tab-dashboard" class="tab-content space-y-6">
+                <!-- 關鍵指標卡片 -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-5">
+                    <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-red-500">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-xs font-medium text-gray-500">逾期超過 90 天應收 (紅燈)</p>
+                                <h3 class="text-2xl font-bold text-red-600 mt-1">$485,000</h3>
+                            </div>
+                            <span class="p-2 bg-red-50 text-red-600 rounded-lg"><i class="fa-solid fa-triangle-exclamation"></i></span>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-3">共 <span class="font-bold text-gray-700">3 筆</span> 異常未沖銷，<button onclick="switchTab('ar')" class="text-blue-600 underline">立即催收 →</button></p>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-amber-500">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-xs font-medium text-gray-500">本期應收未收總額 (10/26~11/25)</p>
+                                <h3 class="text-2xl font-bold text-gray-800 mt-1">$1,620,500</h3>
+                            </div>
+                            <span class="p-2 bg-amber-50 text-amber-600 rounded-lg"><i class="fa-solid fa-clock"></i></span>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-3">含貨運代收未結：<span class="font-bold text-gray-700">$142,000</span></p>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-blue-500">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-xs font-medium text-gray-500">本月應付帳款未付 (11/01~11/30)</p>
+                                <h3 class="text-2xl font-bold text-gray-800 mt-1">$980,000</h3>
+                            </div>
+                            <span class="p-2 bg-blue-50 text-blue-600 rounded-lg"><i class="fa-solid fa-money-bill-transfer"></i></span>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-3">已預付年菜訂金：<span class="font-bold text-green-600">$500,000</span></p>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-emerald-500">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-xs font-medium text-gray-500">建議安全預備金 (3個月水位)</p>
+                                <h3 class="text-2xl font-bold text-emerald-600 mt-1">$3,450,000</h3>
+                            </div>
+                            <span class="p-2 bg-emerald-50 text-emerald-600 rounded-lg"><i class="fa-solid fa-shield-halved"></i></span>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-3">平均收款週期 52 天 vs 付款 30 天</p>
+                    </div>
+                </div>
+
+                <!-- 收付款週期平衡與預備金估算模型 -->
+                <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+                    <div class="flex justify-between items-center mb-4">
+                        <div>
+                            <h3 class="text-lg font-bold text-gray-800"><i class="fa-solid fa-scale-balanced text-blue-600 mr-2"></i>收付款週期平衡與預備金試算表</h3>
+                            <p class="text-xs text-gray-500 mt-0.5">整合應收帳期、應付貨款與每月固定管銷（薪資/水電/租金），動態評估週轉金缺口</p>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <label class="text-xs font-medium text-gray-600">預備金抓幾個月：</label>
+                            <select id="reserve-months" onchange="calcReserve()" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm bg-gray-50">
+                                <option value="3" selected>3 個月 (標準)</option>
+                                <option value="4">4 個月</option>
+                                <option value="5">5 個月</option>
+                                <option value="6">6 個月 (保守)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 bg-slate-50 p-4 rounded-lg border border-slate-200">
+                        <div>
+                            <div class="text-xs text-gray-500 mb-1">每月平均支出結構</div>
+                            <ul class="text-sm space-y-1.5">
+                                <li class="flex justify-between"><span>廠商採購貨款：</span><span class="font-semibold">$750,000</span></li>
+                                <li class="flex justify-between"><span>人事薪資與勞健保：</span><span class="font-semibold">$280,000</span></li>
+                                <li class="flex justify-between"><span>水電、凍庫倉租與管銷：</span><span class="font-semibold">$120,000</span></li>
+                                <li class="flex justify-between border-t pt-1 font-bold text-blue-800"><span>單月總支出基準：</span><span>$1,150,000</span></li>
+                            </ul>
+                        </div>
+                        <div>
+                            <div class="text-xs text-gray-500 mb-1">週轉天數落差分析</div>
+                            <div class="space-y-3 mt-2">
+                                <div>
+                                    <div class="flex justify-between text-xs mb-1"><span>實際平均收款天數 (含逾期拖欠)</span><span class="font-bold text-red-600">52 天</span></div>
+                                    <div class="w-full bg-gray-200 rounded-full h-2"><div class="bg-red-500 h-2 rounded-full" style="width: 75%"></div></div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-xs mb-1"><span>實際平均付款天數 (月結30天)</span><span class="font-bold text-blue-600">30 天</span></div>
+                                    <div class="w-full bg-gray-200 rounded-full h-2"><div class="bg-blue-500 h-2 rounded-full" style="width: 45%"></div></div>
+                                </div>
+                                <p class="text-xs text-amber-700 bg-amber-50 p-2 rounded border border-amber-200">
+                                    <i class="fa-solid fa-lightbulb mr-1"></i> 若將逾期 90 天以上帳款催回，平均收款天數可降至 <b>41 天</b>，預備金壓力可減少約 <b>42 萬元</b>。
+                                </p>
+                            </div>
+                        </div>
+                        <div class="flex flex-col justify-center items-center bg-white rounded-lg p-4 border border-gray-200 text-center">
+                            <span class="text-xs font-medium text-gray-500">建議保留安全預備金總額</span>
+                            <div id="reserve-total" class="text-3xl font-bold text-emerald-600 my-2">$3,450,000</div>
+                            <span class="text-xs text-gray-400">目前帳上可用現金 + 票據：$3,820,000 (水位安全)</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. 應收帳款與帳齡警示 -->
+            <section id="tab-ar" class="tab-content hidden space-y-4">
+                <!-- 篩選條件列 (支援不設起始日撈全部歷史未沖) -->
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex flex-wrap items-end gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-600 mb-1">客戶名稱 / 統編</label>
+                        <input type="text" id="ar-search" onkeyup="filterAR()" placeholder="輸入客戶或統編..." class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm w-44">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-600 mb-1">結帳日 (起) <span class="text-blue-600">*留空抓全部歷史</span></label>
+                        <input type="date" id="ar-date-start" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm text-gray-600">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-600 mb-1">結帳日 (迄)</label>
+                        <input type="date" id="ar-date-end" value="2026-10-25" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm text-gray-600">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-600 mb-1">帳齡警示燈號</label>
+                        <select id="ar-status-filter" onchange="filterAR()" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm">
+                            <option value="ALL">全部未沖銷帳款</option>
+                            <option value="RED">🔴 紅燈 (逾期 > 90天 / 嚴重異常)</option>
+                            <option value="PINK">🩷 粉燈 (90 ~ 105天 / 緊繃提醒)</option>
+                            <option value="YELLOW">🟡 黃燈 (70 ~ 90天 / 中期留意)</option>
+                            <option value="GREEN">🟢 正常 (45天內)</option>
+                        </select>
+                    </div>
+                    <div class="ml-auto flex space-x-2">
+                        <button onclick="alert('已匯出符合條件之《應收未沖銷催款明細表.xlsx》！')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-1.5 rounded-lg text-sm font-medium flex items-center">
+                            <i class="fa-solid fa-file-excel mr-1.5"></i> 匯出 Excel
+                        </button>
+                        <button onclick="window.print()" class="bg-slate-700 hover:bg-slate-800 text-white px-3.5 py-1.5 rounded-lg text-sm font-medium flex items-center">
+                            <i class="fa-solid fa-print mr-1.5"></i> 列印催款單
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 燈號圖例說明 -->
+                <div class="flex flex-wrap items-center gap-4 text-xs bg-white px-4 py-2.5 rounded-lg border border-gray-200">
+                    <span class="font-bold text-gray-700">自動帳齡警示規則：</span>
+                    <span class="flex items-center"><span class="w-3 h-3 rounded-full bg-emerald-500 mr-1.5"></span>正常 (0~45天)</span>
+                    <span class="flex items-center"><span class="w-3 h-3 rounded-full bg-amber-400 mr-1.5"></span>黃燈留意 (70~90天)</span>
+                    <span class="flex items-center"><span class="w-3 h-3 rounded-full bg-pink-500 mr-1.5"></span>粉燈緊繃 (90~105天)</span>
+                    <span class="flex items-center"><span class="w-3 h-3 rounded-full bg-red-600 mr-1.5"></span>紅燈異常 (>90/180天，建議鎖單)</span>
+                </div>
+
+                <!-- 應收帳款列表 -->
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-700 text-xs uppercase border-b">
+                                <th class="py-3 px-4">警示狀態</th>
+                                <th class="py-3 px-4">客戶名稱 (統編)</th>
+                                <th class="py-3 px-4">收款方式</th>
+                                <th class="py-3 px-4">立帳/結帳日</th>
+                                <th class="py-3 px-4">應收到期日</th>
+                                <th class="py-3 px-4">已過天數</th>
+                                <th class="py-3 px-4 text-right">應收金額</th>
+                                <th class="py-3 px-4 text-right">未沖餘額</th>
+                                <th class="py-3 px-4 text-center">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ar-tbody" class="text-sm divide-y divide-gray-100">
+                            <!-- JS 動態生成 -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- 3. 應付帳款 (仿「文中」總帳直接展開明細，不跳頁) -->
+            <section id="tab-ap" class="tab-content hidden space-y-4">
+                <div class="bg-blue-50 border border-blue-200 rounded-lg p-3.5 text-sm text-blue-800 flex items-center justify-between">
+                    <div>
+                        <i class="fa-solid fa-circle-info mr-2"></i>
+                        <b>單頁串聯式查詢設計：</b> 點擊任一廠商列，即可直接在下方展開「進貨品項明細、預付訂金沖銷與未付餘額」，無需像舊系統跳出再進入不同頁面。
+                    </div>
+                    <span class="text-xs bg-white px-2.5 py-1 rounded border border-blue-200 font-medium">採購結帳週期：每月 1 日 ~ 月底</span>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-700 text-xs uppercase border-b">
+                                <th class="py-3 px-4 w-10"></th>
+                                <th class="py-3 px-4">供應商名稱 (統編)</th>
+                                <th class="py-3 px-4">結帳區間</th>
+                                <th class="py-3 px-4 text-right">本期進貨總額</th>
+                                <th class="py-3 px-4 text-right">已付 / 預付訂金</th>
+                                <th class="py-3 px-4 text-right">未沖應付餘額</th>
+                                <th class="py-3 px-4 text-center">狀態</th>
+                            </tr>
+                        </thead>
+                        <tbody class="text-sm divide-y divide-gray-200">
+                            <!-- 廠商 1：大鼎水產 (逐字稿範例：魚翅50萬未付、鮑魚50萬已預付) -->
+                            <tr onclick="toggleAPDetail('ap-1')" class="hover:bg-blue-50/50 cursor-pointer transition font-medium">
+                                <td class="py-3.5 px-4 text-center text-blue-600"><i id="icon-ap-1" class="fa-solid fa-chevron-right transition-transform"></i></td>
+                                <td class="py-3.5 px-4 font-bold text-gray-800">大鼎冷凍水產有限公司 <span class="text-xs font-normal text-gray-400">(24589102)</span></td>
+                                <td class="py-3.5 px-4 text-gray-600">2026/11/01 ~ 2026/11/30</td>
+                                <td class="py-3.5 px-4 text-right font-semibold">$1,000,000</td>
+                                <td class="py-3.5 px-4 text-right text-emerald-600">$500,000</td>
+                                <td class="py-3.5 px-4 text-right text-red-600 font-bold">$500,000</td>
+                                <td class="py-3.5 px-4 text-center"><span class="bg-amber-100 text-amber-800 text-xs px-2.5 py-0.5 rounded-full">部分已付</span></td>
+                            </tr>
+                            <!-- 展開明細 1 -->
+                            <tr id="ap-1" class="hidden bg-slate-50">
+                                <td colspan="7" class="p-4">
+                                    <div class="bg-white border border-slate-200 rounded-lg p-4 shadow-inner">
+                                        <div class="flex justify-between items-center mb-2">
+                                            <span class="text-xs font-bold text-slate-700"><i class="fa-solid fa-list-ul mr-1 text-blue-600"></i> 大鼎冷凍水產 - 往來明細帳 (左進右付對照)</span>
+                                            <button onclick="alert('已開啟付款沖銷視窗')" class="text-xs bg-blue-600 text-white px-2.5 py-1 rounded hover:bg-blue-700">+ 登錄付款沖銷</button>
+                                        </div>
+                                        <table class="w-full text-xs text-left border">
+                                            <thead class="bg-slate-100 text-slate-600">
+                                                <tr>
+                                                    <th class="p-2 border">單據日期</th>
+                                                    <th class="p-2 border">品名 / 摘要</th>
+                                                    <th class="p-2 border text-right">進貨金額 (借)</th>
+                                                    <th class="p-2 border text-right">已付沖銷 (貸)</th>
+                                                    <th class="p-2 border text-right">單筆餘額</th>
+                                                    <th class="p-2 border">付款備註</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr>
+                                                    <td class="p-2 border">2026/11/05</td>
+                                                    <td class="p-2 border font-medium">特級排翅 (年菜專案備料)</td>
+                                                    <td class="p-2 border text-right">$500,000</td>
+                                                    <td class="p-2 border text-right">$0</td>
+                                                    <td class="p-2 border text-right text-red-600 font-bold">$500,000</td>
+                                                    <td class="p-2 border text-red-500">尚未付款 (月結)</td>
+                                                </tr>
+                                                <tr>
+                                                    <td class="p-2 border">2026/11/12</td>
+                                                    <td class="p-2 border font-medium">智利極品鮑魚 (10頭鮑)</td>
+                                                    <td class="p-2 border text-right">$500,000</td>
+                                                    <td class="p-2 border text-right text-emerald-600">$500,000</td>
+                                                    <td class="p-2 border text-right text-gray-400">$0</td>
+                                                    <td class="p-2 border text-emerald-600">11/10 已匯款預付訂金</td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </td>
+                            </tr>
+
+                            <!-- 廠商 2 -->
+                            <tr onclick="toggleAPDetail('ap-2')" class="hover:bg-blue-50/50 cursor-pointer transition font-medium">
+                                <td class="py-3.5 px-4 text-center text-blue-600"><i id="icon-ap-2" class="fa-solid fa-chevron-right transition-transform"></i></td>
+                                <td class="py-3.5 px-4 font-bold text-gray-800">宏達食品包材股份有限公司 <span class="text-xs font-normal text-gray-400">(53120988)</span></td>
+                                <td class="py-3.5 px-4 text-gray-600">2026/11/01 ~ 2026/11/30</td>
+                                <td class="py-3.5 px-4 text-right font-semibold">$185,000</td>
+                                <td class="py-3.5 px-4 text-right text-emerald-600">$0</td>
+                                <td class="py-3.5 px-4 text-right text-gray-800 font-bold">$185,000</td>
+                                <td class="py-3.5 px-4 text-center"><span class="bg-gray-100 text-gray-700 text-xs px-2.5 py-0.5 rounded-full">未到期</span></td>
+                            </tr>
+                            <tr id="ap-2" class="hidden bg-slate-50">
+                                <td colspan="7" class="p-4">
+                                    <div class="bg-white border border-slate-200 rounded-lg p-4">
+                                        <p class="text-xs font-bold text-slate-700 mb-2">宏達食品包材 - 往來明細帳</p>
+                                        <table class="w-full text-xs text-left border">
+                                            <thead class="bg-slate-100">
+                                                <tr><th class="p-2 border">日期</th><th class="p-2 border">品名</th><th class="p-2 border text-right">進貨金額</th><th class="p-2 border text-right">未付餘額</th></tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr><td class="p-2 border">2026/11/08</td><td class="p-2 border">真空冷凍調理袋 (10,000入)</td><td class="p-2 border text-right">$85,000</td><td class="p-2 border text-right">$85,000</td></tr>
+                                                <tr><td class="p-2 border">2026/11/19</td><td class="p-2 border">年菜禮盒外箱與彩盒</td><td class="p-2 border text-right">$100,000</td><td class="p-2 border text-right">$100,000</td></tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- 4. 營業稅 401 表 (防重複扣抵與統編自動帶入) -->
+            <section id="tab-tax401" class="tab-content hidden space-y-5">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- 左側：手開發票 / 進項憑證快速登打 (含防呆) -->
+                    <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100 space-y-4">
+                        <h3 class="font-bold text-base text-gray-800 border-b pb-2">
+                            <i class="fa-solid fa-keyboard text-blue-600 mr-1.5"></i> 手開發票 / 401 憑證登打
+                        </h3>
+                        <p class="text-xs text-gray-500">輸入<b>統一編號</b>自動帶出抬頭；系統即時比對跨期資料庫，防止重複扣抵。</p>
+
+                        <div>
+                            <label class="block text-xs font-medium text-gray-700 mb-1">申報期別</label>
+                            <select id="tax-period" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
+                                <option value="115年11-12月">115年 11-12月 (本期)</option>
+                                <option value="115年09-10月">115年 09-10月</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-gray-700 mb-1">憑證類型</label>
+                            <select id="tax-type" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
+                                <option value="進項">進項憑證 (廠商開給我們 - 可扣抵)</option>
+                                <option value="銷項">銷項手開發票 (隨貨附發票開立)</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-gray-700 mb-1">對方統一編號 (測試輸入: <code class="bg-gray-100 px-1">24589102</code>)</label>
+                            <input type="text" id="tax-ubn" onkeyup="lookupUBN()" maxlength="8" placeholder="輸入8碼統編自動帶入名稱" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
+                            <div id="tax-company-name" class="text-xs text-blue-600 font-medium mt-1 h-4"></div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-gray-700 mb-1">發票字軌號碼 (測試重複: <code class="bg-red-50 text-red-600 px-1">AB-11223344</code>)</label>
+                            <input type="text" id="tax-inv-no" onkeyup="checkDuplicateInvoice()" placeholder="例如：CD-88776655" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm uppercase">
+                            <div id="inv-warning" class="hidden mt-2 p-2.5 bg-red-50 border border-red-300 rounded-lg text-xs text-red-700 font-medium">
+                                <i class="fa-solid fa-circle-xmark mr-1"></i> <b>重複扣抵警示！</b> 此發票號碼已於 <b>【115年 09-10月】</b> 登錄扣抵過（可能已先拍照傳給會計師或重複輸入），系統已禁止重複入帳！
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-gray-700 mb-1">未稅銷售額</label>
+                                <input type="number" id="tax-amount" oninput="calcTax()" placeholder="0" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-700 mb-1">營業稅額 (5%)</label>
+                                <input type="number" id="tax-vat" readonly class="w-full bg-gray-100 border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-600">
+                            </div>
+                        </div>
+
+                        <button onclick="addInvoiceRow()" id="btn-add-inv" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg text-sm font-medium transition">
+                            + 加入 401 申報明細
+                        </button>
+                    </div>
+
+                    <!-- 右側：401 申報彙整表與稅額預估 -->
+                    <div class="lg:col-span-2 bg-white p-5 rounded-xl shadow-sm border border-gray-100 flex flex-col justify-between">
+                        <div>
+                            <div class="flex justify-between items-center border-b pb-3 mb-4">
+                                <h3 class="font-bold text-base text-gray-800">115年 11-12月 營業稅 401 彙整試算表</h3>
+                                <span class="text-xs bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded border border-emerald-200">自動比對歷史發票庫：開啟中</span>
+                            </div>
+
+                            <table class="w-full text-left border-collapse text-sm">
+                                <thead>
+                                    <tr class="bg-slate-100 text-slate-700 text-xs border-b">
+                                        <th class="p-2.5">期別</th>
+                                        <th class="p-2.5">類別</th>
+                                        <th class="p-2.5">發票號碼</th>
+                                        <th class="p-2.5">統編 / 對象</th>
+                                        <th class="p-2.5 text-right">未稅金額</th>
+                                        <th class="p-2.5 text-right">稅額</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tax-tbody" class="divide-y divide-gray-100">
+                                    <tr>
+                                        <td class="p-2.5 text-xs text-gray-500">115年09-10月</td>
+                                        <td class="p-2.5"><span class="bg-blue-100 text-blue-800 text-xs px-2 py-0.5 rounded">進項</span></td>
+                                        <td class="p-2.5 font-mono font-medium">AB-11223344</td>
+                                        <td class="p-2.5">24589102 大鼎冷凍水產</td>
+                                        <td class="p-2.5 text-right">$200,000</td>
+                                        <td class="p-2.5 text-right">$10,000</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-2.5 text-xs text-gray-500">115年11-12月</td>
+                                        <td class="p-2.5"><span class="bg-purple-100 text-purple-800 text-xs px-2 py-0.5 rounded">銷項(手開)</span></td>
+                                        <td class="p-2.5 font-mono font-medium">EF-55667788</td>
+                                        <td class="p-2.5">80123456 天下數位公司</td>
+                                        <td class="p-2.5 text-right">$320,000</td>
+                                        <td class="p-2.5 text-right">$16,000</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- 底部預估繳納稅額區 -->
+                        <div class="mt-6 bg-slate-800 text-white p-4 rounded-lg grid grid-cols-3 gap-4 text-center">
+                            <div>
+                                <div class="text-xs text-slate-400">銷項稅額合計</div>
+                                <div class="text-lg font-bold mt-1" id="sum-out-tax">$16,000</div>
+                            </div>
+                            <div>
+                                <div class="text-xs text-slate-400">進項可扣抵稅額</div>
+                                <div class="text-lg font-bold text-emerald-400 mt-1" id="sum-in-tax">$10,000</div>
+                            </div>
+                            <div class="border-l border-slate-600">
+                                <div class="text-xs text-amber-300">預估本期應納稅額</div>
+                                <div class="text-xl font-bold text-amber-400 mt-1" id="sum-net-tax">$6,000</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5. 客戶授信額度與鎖單控管 -->
+            <section id="tab-customers" class="tab-content hidden space-y-4">
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100">
+                    <div class="flex justify-between items-center mb-4">
+                        <div>
+                            <h3 class="font-bold text-lg text-gray-800">客戶授信額度與自動鎖單控管</h3>
+                            <p class="text-xs text-gray-500">當客戶「前期未收款」超過設定之信用額度（Quota），系統自動啟動鎖單，防止業務繼續出貨擴大呆帳。</p>
+                        </div>
+                        <button onclick="alert('開啟新增客戶建檔視窗（支援從凌越匯入舊編號）')" class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium">+ 新增客戶資料</button>
+                    </div>
+
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-700 text-xs uppercase border-b">
+                                <th class="p-3">客戶編號</th>
+                                <th class="p-3">客戶名稱 / 統編</th>
+                                <th class="p-3">結帳條件</th>
+                                <th class="p-3 text-right">核定信用額度</th>
+                                <th class="p-3 text-right">目前未沖欠款</th>
+                                <th class="p-3 text-right">剩餘可用額度</th>
+                                <th class="p-3 text-center">鎖單狀態</th>
+                                <th class="p-3">備註原因</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100">
+                            <tr class="bg-red-50/40">
+                                <td class="p-3 font-mono text-xs">C-0012</td>
+                                <td class="p-3 font-bold">天下數位股份有限公司 <span class="text-xs font-normal text-gray-500">(80123456)</span></td>
+                                <td class="p-3">月結 45 天 (25日結)</td>
+                                <td class="p-3 text-right">$200,000</td>
+                                <td class="p-3 text-right text-red-600 font-bold">$245,000</td>
+                                <td class="p-3 text-right text-red-600 font-bold">-$45,000 (超額)</td>
+                                <td class="p-3 text-center">
+                                    <button onclick="toggleLock(this)" class="bg-red-600 text-white text-xs px-3 py-1 rounded-full font-bold shadow-sm">
+                                        <i class="fa-solid fa-lock mr-1"></i> 已鎖單
+                                    </button>
+                                </td>
+                                <td class="p-3 text-xs text-red-700">8、9月貨款逾期未收，老闆指示需先還款10萬才可再出單</td>
+                            </tr>
+                            <tr>
+                                <td class="p-3 font-mono text-xs">C-0045</td>
+                                <td class="p-3 font-bold">鮮味家連鎖餐飲 <span class="text-xs font-normal text-gray-500">(54112233)</span></td>
+                                <td class="p-3">月結 / 現金皆可</td>
+                                <td class="p-3 text-right">$500,000</td>
+                                <td class="p-3 text-right">$180,000</td>
+                                <td class="p-3 text-right text-emerald-600 font-bold">$320,000</td>
+                                <td class="p-3 text-center">
+                                    <button onclick="toggleLock(this)" class="bg-emerald-100 text-emerald-800 text-xs px-3 py-1 rounded-full font-medium">
+                                        <i class="fa-solid fa-lock-open mr-1"></i> 正常接單
+                                    </button>
+                                </td>
+                                <td class="p-3 text-xs text-gray-500">配合良好，年菜大單客戶</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- 6. 零用金管理 -->
+            <section id="tab-petty" class="tab-content hidden space-y-4">
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100">
+                    <div class="flex justify-between items-center mb-4">
+                        <div>
+                            <h3 class="font-bold text-lg text-gray-800">零用金收支紀錄表</h3>
+                            <p class="text-xs text-gray-500">供零用金專責人員登打日常雜支（如公司拜拜、文具、臨時運費），取代獨立 Excel 檔案。</p>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-xs text-gray-500">目前零用金結餘：</span>
+                            <span class="text-xl font-bold text-blue-700">$24,350</span>
+                        </div>
+                    </div>
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-700 text-xs border-b">
+                                <th class="p-3">日期</th>
+                                <th class="p-3">類別</th>
+                                <th class="p-3">摘要說明</th>
+                                <th class="p-3 text-right">收入 (撥補)</th>
+                                <th class="p-3 text-right">支出金額</th>
+                                <th class="p-3 text-right">結餘</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100">
+                            <tr>
+                                <td class="p-3">2026/11/01</td>
+                                <td class="p-3"><span class="bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded text-xs">撥補</span></td>
+                                <td class="p-3">11月份零用金定額撥補</td>
+                                <td class="p-3 text-right text-emerald-600 font-medium">$30,000</td>
+                                <td class="p-3 text-right">-</td>
+                                <td class="p-3 text-right font-bold">$30,000</td>
+                            </tr>
+                            <tr>
+                                <td class="p-3">2026/11/15</td>
+                                <td class="p-3"><span class="bg-amber-50 text-amber-700 px-2 py-0.5 rounded text-xs">雜支</span></td>
+                                <td class="p-3">初十五公司拜拜供品與金紙</td>
+                                <td class="p-3 text-right">-</td>
+                                <td class="p-3 text-right text-red-600">$1,850</td>
+                                <td class="p-3 text-right font-bold">$28,150</td>
+                            </tr>
+                            <tr>
+                                <td class="p-3">2026/11/20</td>
+                                <td class="p-3"><span class="bg-amber-50 text-amber-700 px-2 py-0.5 rounded text-xs">運費</span></td>
+                                <td class="p-3">新竹貨運臨時急件代收手續費</td>
+                                <td class="p-3 text-right">-</td>
+                                <td class="p-3 text-right text-red-600">$3,800</td>
+                                <td class="p-3 text-right font-bold">$24,350</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- AI 財務助手懸浮視窗 -->
+    <div id="ai-drawer" class="hidden fixed bottom-5 right-5 w-96 bg-white rounded-2xl shadow-2xl border border-blue-200 z-50 overflow-hidden">
+        <div class="bg-gradient-to-r from-blue-600 to-indigo-700 text-white p-4 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <i class="fa-solid fa-robot"></i>
+                <span class="font-bold text-sm">AI 財務帳款小幫手</span>
+            </div>
+            <button onclick="toggleAI()" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div id="ai-messages" class="p-4 h-64 overflow-y-auto space-y-3 text-xs bg-slate-50">
+            <div class="bg-blue-100 text-blue-900 p-3 rounded-lg rounded-tl-none">
+                您好！我是您的 AI 財務助手。您可以直接問我：<br>
+                • 「目前有哪些客戶超過 90 天沒收款？」<br>
+                • 「天下數位總共欠了哪幾個月的帳？」<br>
+                • 「幫我算一下 4 個月的預備金需要多少？」
+            </div>
+        </div>
+        <div class="p-3 border-t bg-white flex space-x-2">
+            <input type="text" id="ai-input" onkeypress="if(event.key==='Enter') sendAI()" placeholder="輸入問題..." class="flex-1 border border-gray-300 rounded-lg px-3 py-1.5 text-xs">
+            <button onclick="sendAI()" class="bg-blue-600 text-white px-3 py-1.5 rounded-lg text-xs font-medium">傳送</button>
+        </div>
+    </div>
+
+    <script>
+        // 模擬應收帳款資料 (完全對應逐字稿情境：天下數位連欠8/9/10三個月、貨運代收、不同帳齡顏色)
+        const arData = [
+            { id: 1, status: 'RED', badge: '🔴 紅燈 (181天)', customer: '天下數位公司', ubn: '80123456', type: '月結 45天', billDate: '2026/05/25', dueDate: '2026/07/09', days: 181, amount: 85000, unpaid: 85000 },
+            { id: 2, status: 'RED', badge: '🔴 紅燈 (118天)', customer: '天下數位公司', ubn: '80123456', type: '月結 45天', billDate: '2026/08/25', dueDate: '2026/10/09', days: 118, amount: 95000, unpaid: 95000 },
+            { id: 3, status: 'PINK', badge: '🩷 粉燈 (96天)', customer: '天下數位公司', ubn: '80123456', type: '月結 45天', billDate: '2026/09/25', dueDate: '2026/11/09', days: 96, amount: 65000, unpaid: 65000 },
+            { id: 4, status: 'RED', badge: '🔴 紅燈 (102天)', customer: '吉慶宴會廣場', ubn: '28991023', type: '月結 45天', billDate: '2026/08/25', dueDate: '2026/10/09', days: 102, amount: 305000, unpaid: 305000 },
+            { id: 5, status: 'YELLOW', badge: '🟡 黃燈 (78天)', customer: '新竹貨運 (代收貨款)', ubn: '47012345', type: '隨貨附發票(月結)', billDate: '2026/09/30', dueDate: '2026/10/31', days: 78, amount: 142000, unpaid: 142000 },
+            { id: 6, status: 'GREEN', badge: '🟢 正常 (32天)', customer: '鮮味家連鎖餐飲', ubn: '54112233', type: '月結 45天', billDate: '2026/10/25', dueDate: '2026/12/09', days: 32, amount: 180000, unpaid: 180000 }
+        ];
+
+        function renderAR(list) {
+            const tbody = document.getElementById('ar-tbody');
+            tbody.innerHTML = '';
+            list.forEach(item => {
+                let rowBg = '';
+                let badgeClass = 'bg-emerald-100 text-emerald-800';
+                if (item.status === 'RED') { rowBg = 'bg-red-50/60'; badgeClass = 'bg-red-100 text-red-800 font-bold'; }
+                else if (item.status === 'PINK') { rowBg = 'bg-pink-50/60'; badgeClass = 'bg-pink-100 text-pink-800 font-bold'; }
+                else if (item.status === 'YELLOW') { rowBg = 'bg-amber-50/50'; badgeClass = 'bg-amber-100 text-amber-800 font-bold'; }
+
+                tbody.innerHTML += `
+                    <tr class="${rowBg} hover:bg-blue-50/40 transition">
+                        <td class="py-3 px-4"><span class="${badgeClass} text-xs px-2.5 py-1 rounded-full">${item.badge}</span></td>
+                        <td class="py-3 px-4 font-bold text-gray-800">${item.customer} <span class="text-xs font-normal text-gray-400">(${item.ubn})</span></td>
+                        <td class="py-3 px-4 text-xs text-gray-600">${item.type}</td>
+                        <td class="py-3 px-4 text-gray-600">${item.billDate}</td>
+                        <td class="py-3 px-4 text-gray-600">${item.dueDate}</td>
+                        <td class="py-3 px-4 font-bold ${item.days > 90 ? 'text-red-600' : 'text-gray-700'}">${item.days} 天</td>
+                        <td class="py-3 px-4 text-right">$${item.amount.toLocaleString()}</td>
+                        <td class="py-3 px-4 text-right font-bold text-gray-900">$${item.unpaid.toLocaleString()}</td>
+                        <td class="py-3 px-4 text-center">
+                            <button onclick="settleAR(${item.id})" class="bg-blue-600 hover:bg-blue-700 text-white text-xs px-2.5 py-1 rounded shadow-sm">沖銷收款</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function filterAR() {
+            const kw = document.getElementById('ar-search').value.trim();
+            const st = document.getElementById('ar-status-filter').value;
+            const filtered = arData.filter(d => {
+                const matchKw = d.customer.includes(kw) || d.ubn.includes(kw);
+                const matchSt = (st === 'ALL') || (d.status === st);
+                return matchKw && matchSt;
+            });
+            renderAR(filtered);
+        }
+
+        function settleAR(id) {
+            const idx = arData.findIndex(x => x.id === id);
+            if (idx > -1 && confirm(`確定要將【${arData[idx].customer}】此筆 $${arData[idx].unpaid.toLocaleString()} 標記為已收款沖銷嗎？`)) {
+                arData.splice(idx, 1);
+                filterAR();
+            }
+        }
+
+        // 切換分頁
+        const titles = {
+            dashboard: '營運戰情室 & 收付款平衡分析',
+            ar: '應收帳款管理與帳齡紅綠燈警示',
+            ap: '應付帳款管理 (單頁總帳-明細串聯)',
+            petty: '零用金收支管理',
+            tax401: '營業稅 401 申報與發票防重複檢核',
+            customers: '客戶授信額度與自動鎖單控管'
+        };
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById('tab-' + tabId).classList.remove('hidden');
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('tab-active'));
+            document.getElementById('nav-' + tabId).classList.add('tab-active');
+            document.getElementById('page-title').innerText = titles[tabId];
+        }
+
+        // 預備金試算
+        function calcReserve() {
+            const m = parseInt(document.getElementById('reserve-months').value);
+            const total = 1150000 * m;
+            document.getElementById('reserve-total').innerText = '$' + total.toLocaleString();
+        }
+
+        // 應付帳款單頁展開
+        function toggleAPDetail(id) {
+            const row = document.getElementById(id);
+            const icon = document.getElementById('icon-' + id);
+            row.classList.toggle('hidden');
+            icon.classList.toggle('rotate-90');
+        }
+
+        // 401 表統編帶入與重複發票防呆
+        const ubnDB = {
+            '24589102': '大鼎冷凍水產有限公司',
+            '53120988': '宏達食品包材股份有限公司',
+            '80123456': '天下數位股份有限公司',
+            '54112233': '鮮味家連鎖餐飲'
+        };
+        const existingInvoices = ['AB-11223344', 'EF-55667788'];
+
+        function lookupUBN() {
+            const ubn = document.getElementById('tax-ubn').value.trim();
+            const label = document.getElementById('tax-company-name');
+            if (ubnDB[ubn]) {
+                label.innerHTML = `<i class="fa-solid fa-check-circle"></i> 自動帶入：${ubnDB[ubn]}`;
+            } else {
+                label.innerText = '';
+            }
+        }
+
+        function checkDuplicateInvoice() {
+            const inv = document.getElementById('tax-inv-no').value.trim().toUpperCase();
+            const warn = document.getElementById('inv-warning');
+            const btn = document.getElementById('btn-add-inv');
+            if (existingInvoices.includes(inv)) {
+                warn.classList.remove('hidden');
+                btn.disabled = true;
+                btn.classList.add('opacity-50', 'cursor-not-allowed');
+            } else {
+                warn.classList.add('hidden');
+                btn.disabled = false;
+                btn.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+        }
+
+        function calcTax() {
+            const amt = parseFloat(document.getElementById('tax-amount').value) || 0;
+            document.getElementById('tax-vat').value = Math.round(amt * 0.05);
+        }
+
+        let inTaxSum = 10000;
+        let outTaxSum = 16000;
+
+        function addInvoiceRow() {
+            const period = document.getElementById('tax-period').value;
+            const type = document.getElementById('tax-type').value;
+            const ubn = document.getElementById('tax-ubn').value.trim() || '未填統編';
+            const cname = ubnDB[ubn] || '';
+            const inv = document.getElementById('tax-inv-no').value.trim().toUpperCase();
+            const amt = parseFloat(document.getElementById('tax-amount').value) || 0;
+            const vat = parseFloat(document.getElementById('tax-vat').value) || 0;
+
+            if (!inv || amt <= 0) { alert('請輸入發票號碼與未稅金額！'); return; }
+            existingInvoices.push(inv);
+
+            const badge = type === '進項'
+                ? '<span class="bg-blue-100 text-blue-800 text-xs px-2 py-0.5 rounded">進項</span>'
+                : '<span class="bg-purple-100 text-purple-800 text-xs px-2 py-0.5 rounded">銷項(手開)</span>';
+
+            document.getElementById('tax-tbody').innerHTML += `
+                <tr class="bg-emerald-50/40">
+                    <td class="p-2.5 text-xs text-gray-500">${period}</td>
+                    <td class="p-2.5">${badge}</td>
+                    <td class="p-2.5 font-mono font-medium">${inv}</td>
+                    <td class="p-2.5">${ubn} ${cname}</td>
+                    <td class="p-2.5 text-right">$${amt.toLocaleString()}</td>
+                    <td class="p-2.5 text-right">$${vat.toLocaleString()}</td>
+                </tr>
+            `;
+
+            if (type === '進項') inTaxSum += vat; else outTaxSum += vat;
+            document.getElementById('sum-in-tax').innerText = '$' + inTaxSum.toLocaleString();
+            document.getElementById('sum-out-tax').innerText = '$' + outTaxSum.toLocaleString();
+            document.getElementById('sum-net-tax').innerText = '$' + (outTaxSum - inTaxSum).toLocaleString();
+
+            document.getElementById('tax-inv-no').value = '';
+            document.getElementById('tax-amount').value = '';
+            document.getElementById('tax-vat').value = '';
+        }
+
+        // 切換鎖單狀態
+        function toggleLock(btn) {
+            if (btn.innerText.includes('已鎖單')) {
+                btn.className = 'bg-emerald-100 text-emerald-800 text-xs px-3 py-1 rounded-full font-medium';
+                btn.innerHTML = '<i class="fa-solid fa-lock-open mr-1"></i> 正常接單';
+            } else {
+                btn.className = 'bg-red-600 text-white text-xs px-3 py-1 rounded-full font-bold shadow-sm';
+                btn.innerHTML = '<i class="fa-solid fa-lock mr-1"></i> 已鎖單';
+            }
+        }
+
+        // AI 助手互動
+        function toggleAI() {
+            document.getElementById('ai-drawer').classList.toggle('hidden');
+        }
+        function sendAI() {
+            const input = document.getElementById('ai-input');
+            const msg = input.value.trim();
+            if (!msg) return;
+            const box = document.getElementById('ai-messages');
+            box.innerHTML += `<div class="bg-slate-200 text-gray-800 p-2.5 rounded-lg rounded-tr-none ml-8">${msg}</div>`;
+            input.value = '';
+            setTimeout(() => {
+                let reply = '目前逾期超過 90 天的客戶共有 2 家：【天下數位公司】累計 3 筆未沖共 $245,000（已自動鎖單）、【吉慶宴會廣場】1 筆 $305,000（逾期 102 天）。建議優先聯繫催收！';
+                if (msg.includes('預備金')) reply = '以目前單月固定與採購支出 $1,150,000 計算，若抓 4 個月安全預備金，建議保留 <b>$4,600,000</b>。';
+                box.innerHTML += `<div class="bg-blue-100 text-blue-900 p-2.5 rounded-lg rounded-tl-none mr-6">${reply}</div>`;
+                box.scrollTop = box.scrollHeight;
+            }, 400);
+        }
+
+        // 初始化渲染
+        renderAR(arData);
+    </script>
+</body>
+</html>
